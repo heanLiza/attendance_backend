@@ -3,17 +3,18 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
- "scripts": {
-  "dev": "nodemon app.js",
-  "start": "node app.js",
-  "seed:admin": "node scripts/seedAdmin.js"
-},
+  "scripts": {
+    "dev": "nodemon app.js",
+    "start": "node app.js",
+    "seed:admin": "node scripts/seedAdmin.js"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
@@ -28,5 +29,13 @@
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heanLiza/attendance_backend.git"
+  },
+  "bugs": {
+    "url": "https://github.com/heanLiza/attendance_backend/issues"
+  },
+  "homepage": "https://github.com/heanLiza/attendance_backend#readme"
 }

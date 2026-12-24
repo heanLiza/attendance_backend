@@ -9,17 +9,17 @@ const PORT = 3000;
 
 // ---------- In-memory store ----------
 const db = {
-  users: [],          // { id, fullName, email, password, role, isVerified, isActive }
-  otps: {},           // email -> otp
-  tokens: {},         // token -> userId
-  loginHistory: [],   // { id, userId, at }
-  rooms: [],          // { id, ownerId, name, code, codeEnabled, timezone, qrRotateSeconds, radiusMeters, excuseMode }
-  members: [],        // { id, roomId, userId, name, studentId, gender, major, status: 'pending'|'active', removed: false }
-  sessions: [],       // { id, roomId, status, qrToken, latitude, longitude, createdAt, endedAt }
-  records: [],        // { id, sessionId, roomId, memberId, status, deviceId, latitude, longitude, flag }
-  edits: [],          // { id, recordId, oldStatus, newStatus, note, at }
-  leaveRequests: [],  // { id, roomId, memberId, date, reason, status }
-  plannedSessions: [] // { id, roomId, date, startTime, durationMinutes, skipped }
+  users: [], // { id, fullName, email, password, role, isVerified, isActive }
+  otps: {}, // email -> otp
+  tokens: {}, // token -> userId
+  loginHistory: [], // { id, userId, at }
+  rooms: [], // { id, ownerId, name, code, codeEnabled, timezone, qrRotateSeconds, radiusMeters, excuseMode }
+  members: [], // { id, roomId, userId, name, studentId, gender, major, status: 'pending'|'active', removed: false }
+  sessions: [], // { id, roomId, status, qrToken, latitude, longitude, createdAt, endedAt }
+  records: [], // { id, sessionId, roomId, memberId, status, deviceId, latitude, longitude, flag }
+  edits: [], // { id, recordId, oldStatus, newStatus, note, at }
+  leaveRequests: [], // { id, roomId, memberId, date, reason, status }
+  plannedSessions: [], // { id, roomId, date, startTime, durationMinutes, skipped }
 };
 
 const uid = (p = "id") => `${p}_${crypto.randomBytes(4).toString("hex")}`;
@@ -63,7 +63,11 @@ function authUser(req) {
 function issueToken(user) {
   const token = `tok_${crypto.randomBytes(12).toString("hex")}`;
   db.tokens[token] = user.id;
-  db.loginHistory.push({ id: uid("login"), userId: user.id, at: new Date().toISOString() });
+  db.loginHistory.push({
+    id: uid("login"),
+    userId: user.id,
+    at: new Date().toISOString(),
+  });
   return token;
 }
 
@@ -90,7 +94,7 @@ function isOwner(user, room) {
 
 function findMembership(userId, roomId) {
   return db.members.find(
-    (m) => m.userId === userId && m.roomId === roomId && !m.removed
+    (m) => m.userId === userId && m.roomId === roomId && !m.removed,
   );
 }
 
@@ -108,7 +112,11 @@ const server = http.createServer(async (req, res) => {
 
   // ===== 0. SETUP =====
   if (method === "GET" && path === "/api/health") {
-    return send(res, 200, { ok: true, db: "ok", time: new Date().toISOString() });
+    return send(res, 200, {
+      ok: true,
+      db: "ok",
+      time: new Date().toISOString(),
+    });
   }
 
   // ===== 1. AUTH =====
@@ -142,7 +150,9 @@ const server = http.createServer(async (req, res) => {
 
   if (method === "POST" && path === "/api/auth/verify-otp") {
     const { email, otp } = body;
-    const user = db.users.find((u) => u.email.toLowerCase() === (email || "").toLowerCase());
+    const user = db.users.find(
+      (u) => u.email.toLowerCase() === (email || "").toLowerCase(),
+    );
     if (!user) return send(res, 404, { error: "User not found" });
     if (db.otps[email] && db.otps[email] !== otp && otp !== "123456")
       return send(res, 400, { error: "Invalid OTP" });
@@ -152,7 +162,12 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, {
       message: "Verified",
       token,
-      user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role },
+      user: {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+      },
     });
   }
 
@@ -165,7 +180,7 @@ const server = http.createServer(async (req, res) => {
   if (method === "POST" && path === "/api/auth/login") {
     const { email, password } = body;
     const user = db.users.find(
-      (u) => u.email.toLowerCase() === (email || "").toLowerCase()
+      (u) => u.email.toLowerCase() === (email || "").toLowerCase(),
     );
     if (!user || user.password !== password)
       return send(res, 401, { error: "Invalid credentials" });
@@ -239,7 +254,11 @@ const server = http.createServer(async (req, res) => {
   if (method === "GET" && path === "/api/auth/sessions") {
     const u = requireAuth(req, res);
     if (!u) return;
-    return send(res, 200, db.loginHistory.filter((x) => x.userId === u.id));
+    return send(
+      res,
+      200,
+      db.loginHistory.filter((x) => x.userId === u.id),
+    );
   }
 
   // ===== 2. ROOMS =====
@@ -264,7 +283,11 @@ const server = http.createServer(async (req, res) => {
   if (method === "GET" && path === "/api/rooms/teaching") {
     const u = requireAuth(req, res);
     if (!u) return;
-    return send(res, 200, db.rooms.filter((r) => r.ownerId === u.id));
+    return send(
+      res,
+      200,
+      db.rooms.filter((r) => r.ownerId === u.id),
+    );
   }
 
   if (method === "GET" && path === "/api/rooms/joined") {
@@ -273,7 +296,11 @@ const server = http.createServer(async (req, res) => {
     const roomIds = db.members
       .filter((m) => m.userId === u.id && !m.removed && m.status === "active")
       .map((m) => m.roomId);
-    return send(res, 200, db.rooms.filter((r) => roomIds.includes(r.id)));
+    return send(
+      res,
+      200,
+      db.rooms.filter((r) => roomIds.includes(r.id)),
+    );
   }
 
   // /rooms/:id
@@ -304,7 +331,8 @@ const server = http.createServer(async (req, res) => {
     const u = requireAuth(req, res);
     if (!u) return;
     const room = findRoom(m[1]);
-    if (!room || !isOwner(u, room)) return send(res, 403, { error: "Owner only" });
+    if (!room || !isOwner(u, room))
+      return send(res, 403, { error: "Owner only" });
     room.codeEnabled = !room.codeEnabled;
     return send(res, 200, { codeEnabled: room.codeEnabled, code: room.code });
   }
@@ -315,7 +343,8 @@ const server = http.createServer(async (req, res) => {
     const u = requireAuth(req, res);
     if (!u) return;
     const room = findRoom(m[1]);
-    if (!room || !isOwner(u, room)) return send(res, 403, { error: "Owner only" });
+    if (!room || !isOwner(u, room))
+      return send(res, 403, { error: "Owner only" });
     room.code = code6();
     return send(res, 200, { code: room.code, joinCode: room.code });
   }
@@ -344,7 +373,7 @@ const server = http.createServer(async (req, res) => {
           (x) =>
             x.roomId === room.id &&
             x.studentId === body.studentId &&
-            !x.removed
+            !x.removed,
         )
       )
         return send(res, 409, { error: "studentId already used in this room" });
@@ -382,11 +411,12 @@ const server = http.createServer(async (req, res) => {
     const u = requireAuth(req, res);
     if (!u) return;
     const room = findRoom(m[1]);
-    if (!room || !isOwner(u, room)) return send(res, 403, { error: "Owner only" });
+    if (!room || !isOwner(u, room))
+      return send(res, 403, { error: "Owner only" });
     return send(
       res,
       200,
-      db.members.filter((x) => x.roomId === room.id && !x.removed)
+      db.members.filter((x) => x.roomId === room.id && !x.removed),
     );
   }
 
@@ -396,7 +426,8 @@ const server = http.createServer(async (req, res) => {
     const u = requireAuth(req, res);
     if (!u) return;
     const room = findRoom(m[1]);
-    if (!room || !isOwner(u, room)) return send(res, 403, { error: "Owner only" });
+    if (!room || !isOwner(u, room))
+      return send(res, 403, { error: "Owner only" });
     const mem = db.members.find((x) => x.id === m[2] && x.roomId === room.id);
     if (!mem) return send(res, 404, { error: "Member not found" });
     if (method === "GET") return send(res, 200, mem);
@@ -416,23 +447,27 @@ const server = http.createServer(async (req, res) => {
     const u = requireAuth(req, res);
     if (!u) return;
     const room = findRoom(m[1]);
-    if (!room || !isOwner(u, room)) return send(res, 403, { error: "Owner only" });
+    if (!room || !isOwner(u, room))
+      return send(res, 403, { error: "Owner only" });
     return send(
       res,
       200,
       db.members.filter(
-        (x) => x.roomId === room.id && x.status === "pending" && !x.removed
-      )
+        (x) => x.roomId === room.id && x.status === "pending" && !x.removed,
+      ),
     );
   }
 
   // approve / reject
-  m = path.match(/^\/api\/rooms\/([^/]+)\/students\/([^/]+)\/(approve|reject)$/);
+  m = path.match(
+    /^\/api\/rooms\/([^/]+)\/students\/([^/]+)\/(approve|reject)$/,
+  );
   if (m && method === "POST") {
     const u = requireAuth(req, res);
     if (!u) return;
     const room = findRoom(m[1]);
-    if (!room || !isOwner(u, room)) return send(res, 403, { error: "Owner only" });
+    if (!room || !isOwner(u, room))
+      return send(res, 403, { error: "Owner only" });
     const mem = db.members.find((x) => x.id === m[2] && x.roomId === room.id);
     if (!mem) return send(res, 404, { error: "Member not found" });
     mem.status = m[3] === "approve" ? "active" : "rejected";
@@ -445,9 +480,14 @@ const server = http.createServer(async (req, res) => {
     const u = requireAuth(req, res);
     if (!u) return;
     const room = findRoom(m[1]);
-    if (!room || !isOwner(u, room)) return send(res, 403, { error: "Owner only" });
+    if (!room || !isOwner(u, room))
+      return send(res, 403, { error: "Owner only" });
     if (method === "GET")
-      return send(res, 200, db.sessions.filter((s) => s.roomId === room.id));
+      return send(
+        res,
+        200,
+        db.sessions.filter((s) => s.roomId === room.id),
+      );
     if (method === "POST") {
       const s = {
         id: uid("sess"),
@@ -512,17 +552,20 @@ const server = http.createServer(async (req, res) => {
     if (!u) return;
     const s = db.sessions.find((x) => x.id === m[1]);
     if (!s) return send(res, 404, { error: "Session not found" });
-    if (s.status !== "active") return send(res, 409, { error: "Session closed" });
-    if (body.qrToken !== s.qrToken) return send(res, 400, { error: "Invalid QR token" });
+    if (s.status !== "active")
+      return send(res, 409, { error: "Session closed" });
+    if (body.qrToken !== s.qrToken)
+      return send(res, 400, { error: "Invalid QR token" });
 
     const mem = findMembership(u.id, s.roomId);
     if (!mem || mem.status !== "active")
       return send(res, 403, { error: "Not an active member" });
 
     const existing = db.records.find(
-      (r) => r.sessionId === s.id && r.memberId === mem.id
+      (r) => r.sessionId === s.id && r.memberId === mem.id,
     );
-    if (existing) return send(res, 200, { message: "Already scanned", ...existing });
+    if (existing)
+      return send(res, 200, { message: "Already scanned", ...existing });
 
     const rec = {
       id: uid("rec"),
@@ -547,10 +590,18 @@ const server = http.createServer(async (req, res) => {
     const u = requireAuth(req, res);
     if (!u) return;
     const room = findRoom(m[1]);
-    if (!room || !isOwner(u, room)) return send(res, 403, { error: "Owner only" });
-    const students = db.members.filter((x) => x.roomId === room.id && !x.removed);
+    if (!room || !isOwner(u, room))
+      return send(res, 403, { error: "Owner only" });
+    const students = db.members.filter(
+      (x) => x.roomId === room.id && !x.removed,
+    );
     const sessions = db.sessions.filter((s) => s.roomId === room.id);
-    return send(res, 200, { roomId: room.id, students, sessions, records: db.records });
+    return send(res, 200, {
+      roomId: room.id,
+      students,
+      sessions,
+      records: db.records,
+    });
   }
 
   m = path.match(/^\/api\/attendance\/([^/]+)$/);
@@ -575,14 +626,22 @@ const server = http.createServer(async (req, res) => {
   if (m && method === "GET") {
     const u = requireAuth(req, res);
     if (!u) return;
-    return send(res, 200, db.edits.filter((e) => e.recordId === m[1]));
+    return send(
+      res,
+      200,
+      db.edits.filter((e) => e.recordId === m[1]),
+    );
   }
 
   m = path.match(/^\/api\/sessions\/([^/]+)\/flags$/);
   if (m && method === "GET") {
     const u = requireAuth(req, res);
     if (!u) return;
-    return send(res, 200, db.records.filter((r) => r.sessionId === m[1] && r.flag));
+    return send(
+      res,
+      200,
+      db.records.filter((r) => r.sessionId === m[1] && r.flag),
+    );
   }
 
   m = path.match(/^\/api\/attendance\/([^/]+)\/flag$/);
@@ -600,14 +659,23 @@ const server = http.createServer(async (req, res) => {
     const u = requireAuth(req, res);
     if (!u) return;
     const room = findRoom(m[1]);
-    if (!room || !isOwner(u, room)) return send(res, 403, { error: "Owner only" });
+    if (!room || !isOwner(u, room))
+      return send(res, 403, { error: "Owner only" });
     const students = db.members
       .filter((x) => x.roomId === room.id && !x.removed)
       .map((mem) => {
         const recs = db.records.filter((r) => r.memberId === mem.id);
         const P = recs.filter((r) => r.status === "P").length;
         const E = recs.filter((r) => r.status === "E").length;
-        return { memberId: mem.id, name: mem.name, P, E, U: 0, percentage: 100, score: P };
+        return {
+          memberId: mem.id,
+          name: mem.name,
+          P,
+          E,
+          U: 0,
+          percentage: 100,
+          score: P,
+        };
       });
     return send(res, 200, students);
   }
@@ -618,7 +686,11 @@ const server = http.createServer(async (req, res) => {
     if (!u) return;
     const mem = findMembership(u.id, m[1]);
     if (!mem) return send(res, 403, { error: "Not a member" });
-    return send(res, 200, db.records.filter((r) => r.memberId === mem.id));
+    return send(
+      res,
+      200,
+      db.records.filter((r) => r.memberId === mem.id),
+    );
   }
 
   m = path.match(/^\/api\/rooms\/([^/]+)\/export\.xlsx$/);
@@ -626,7 +698,8 @@ const server = http.createServer(async (req, res) => {
     const u = requireAuth(req, res);
     if (!u) return;
     return send(res, 200, "MOCK-XLSX-BINARY", {
-      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Type":
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition": 'attachment; filename="attendance.xlsx"',
     });
   }
@@ -655,7 +728,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (method === "GET") {
       if (!isOwner(u, room)) return send(res, 403, { error: "Owner only" });
-      return send(res, 200, db.leaveRequests.filter((x) => x.roomId === room.id));
+      return send(
+        res,
+        200,
+        db.leaveRequests.filter((x) => x.roomId === room.id),
+      );
     }
   }
 
@@ -665,7 +742,11 @@ const server = http.createServer(async (req, res) => {
     if (!u) return;
     const mem = findMembership(u.id, m[1]);
     if (!mem) return send(res, 403, { error: "Not a member" });
-    return send(res, 200, db.leaveRequests.filter((x) => x.memberId === mem.id));
+    return send(
+      res,
+      200,
+      db.leaveRequests.filter((x) => x.memberId === mem.id),
+    );
   }
 
   m = path.match(/^\/api\/leave-requests\/([^/]+)$/);
@@ -680,7 +761,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (method === "PATCH") {
       const room = findRoom(lr.roomId);
-      if (!room || !isOwner(u, room)) return send(res, 403, { error: "Owner only" });
+      if (!room || !isOwner(u, room))
+        return send(res, 403, { error: "Owner only" });
       lr.status = body.status || "approved";
       return send(res, 200, lr);
     }
@@ -692,7 +774,8 @@ const server = http.createServer(async (req, res) => {
     const u = requireAuth(req, res);
     if (!u) return;
     const room = findRoom(m[1]);
-    if (!room || !isOwner(u, room)) return send(res, 403, { error: "Owner only" });
+    if (!room || !isOwner(u, room))
+      return send(res, 403, { error: "Owner only" });
     const rows = [];
     const weeks = body.weeks || 1;
     for (let i = 0; i < weeks; i++) {
@@ -710,7 +793,8 @@ const server = http.createServer(async (req, res) => {
     const u = requireAuth(req, res);
     if (!u) return;
     const room = findRoom(m[1]);
-    if (!room || !isOwner(u, room)) return send(res, 403, { error: "Owner only" });
+    if (!room || !isOwner(u, room))
+      return send(res, 403, { error: "Owner only" });
     if (method === "POST") {
       const items = Array.isArray(body.items) ? body.items : [body];
       const created = items.map((it) => ({
@@ -725,7 +809,11 @@ const server = http.createServer(async (req, res) => {
       return send(res, 201, created);
     }
     if (method === "GET")
-      return send(res, 200, db.plannedSessions.filter((p) => p.roomId === room.id));
+      return send(
+        res,
+        200,
+        db.plannedSessions.filter((p) => p.roomId === room.id),
+      );
   }
 
   m = path.match(/^\/api\/planned-sessions\/([^/]+)$/);
@@ -759,7 +847,11 @@ const server = http.createServer(async (req, res) => {
       });
     }
     if (method === "GET" && path === "/api/admin/users") {
-      return send(res, 200, db.users.map(({ password, ...rest }) => rest));
+      return send(
+        res,
+        200,
+        db.users.map(({ password, ...rest }) => rest),
+      );
     }
     m = path.match(/^\/api\/admin\/users\/([^/]+)$/);
     if (m && method === "GET") {
@@ -779,12 +871,15 @@ const server = http.createServer(async (req, res) => {
         200,
         db.loginHistory
           .filter((x) => x.userId === m[1])
-          .map((x) => ({ ...x, ip: "***.***.***.***" }))
+          .map((x) => ({ ...x, ip: "***.***.***.***" })),
       );
     }
     if (method === "GET" && path === "/api/admin/users.csv") {
-      const csv = "id,email,fullName,role\n" +
-        db.users.map((x) => `${x.id},${x.email},${x.fullName},${x.role}`).join("\n");
+      const csv =
+        "id,email,fullName,role\n" +
+        db.users
+          .map((x) => `${x.id},${x.email},${x.fullName},${x.role}`)
+          .join("\n");
       return send(res, 200, csv, { "Content-Type": "text/csv" });
     }
     if (method === "GET" && path === "/api/admin/rooms") {
